@@ -2,6 +2,7 @@ from dotenv import load_dotenv
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+from langchain.chat_models import init_chat_model
 
 load_dotenv()
 
@@ -81,14 +82,14 @@ def exercise_first_chain(product : str, audience : str):
 
     prompt = ChatPromptTemplate.from_template(f"""You are an expert marketing copywriter.
 
-Generate exactly ONE catchy marketing tagline for the given product
-and target audience.
+    Generate exactly ONE catchy marketing tagline for the given product
+    and target audience.
 
-Product: {product}
-Target audience: {audience}
+    Product: {product}
+    Target audience: {audience}
 
-Return ONLY the tagline as a plain string.
-Do not include explanations, alternatives, headings, or Markdown.""")
+    Return ONLY the tagline as a plain string.
+    Do not include explanations, alternatives, headings, or Markdown.""")
 
     model = ChatGroq(model = "openai/gpt-oss-120b", temperature = 0.7)
     parser = StrOutputParser()
@@ -99,9 +100,43 @@ Do not include explanations, alternatives, headings, or Markdown.""")
     print(response)
     return response
 
+#model initialization - best way(universal way)
+def new_way():
+    #The universal way to initialize a model
+    model = init_chat_model("openai/gpt-oss-120b", temperature= 0.7, max_tokens=1500)   
+
+# Excercise : Multi-model setup
+def exercise_multi_model(question : str, model_names : list[str]) -> dict[str, str]:
+    """
+    Excercise : Create a function that :
+    1. Takes a question and list a model names 
+    2. Gets responses from all models 
+    3. Returns a dict of {model_name: response}
+
+    Test with : question = "What is AI?", models = ["openai/gpt-oss-120b", "qwen/qwen3.8-27b" ] 
+    """
+    responses={}
+    for modelname in model_names:
+        model = init_chat_model(
+            model = modelname,
+            model_provider="groq",
+            temperature = 0.7,
+            streaming = False
+        )
+        response = model.invoke(question)
+        responses[modelname] = response.content
+
+    return responses
+
+
 if __name__ == "__main__":
     #demo_batch_execution()
     #demo_streaming()
     #demo_schema_inspection()
-    exercise_first_chain("chewingum", "sportsmans")
-    
+    # exercise_first_chain("chewingum", "sportsmans") 
+    result = exercise_multi_model("what is AI?", ["openai/gpt-oss-120b", "qwen/qwen3.8-27b"])
+    for model_name, answer in result.items():
+        print(f"\n{'=' * 50}")
+        print(f"Model: {model_name}")
+        print('=' * 50)
+        print(answer)
